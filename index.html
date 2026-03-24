@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>T's Electronics TPS</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #eef2f5;
+      padding: 20px;
+    }
+    .container {
+      max-width: 450px;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+      margin: auto;
+    }
+    h2 {
+      text-align: center;
+    }
+    label {
+      font-weight: bold;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0 15px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .total-box {
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .receipt {
+      background: #f9f9f9;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>T's Electronics POS</h2>
+
+  <label>Select Product</label>
+  <select id="item" onchange="updateItemDetails()">
+    <option value="">-- Select Product --</option>
+    <option value="E001" data-name="USB Flash Drive 32GB" data-price="2500">USB Flash Drive 32GB</option>
+    <option value="E002" data-name="Wireless Mouse" data-price="4500">Wireless Mouse</option>
+    <option value="E003" data-name="Bluetooth Speaker" data-price="12000">Bluetooth Speaker</option>
+    <option value="E004" data-name="Laptop Charger" data-price="8500">Laptop Charger</option>
+    <option value="E005" data-name="Headphones" data-price="6000">Headphones</option>
+  </select>
+
+  <label>Item Code</label>
+  <input type="text" id="itemCode" readonly>
+
+  <label>Item Description</label>
+  <input type="text" id="itemName" readonly>
+
+  <label>Unit Price (GYD)</label>
+  <input type="number" id="price" readonly>
+
+  <label>Quantity</label>
+  <input type="number" id="quantity" min="1" oninput="calculateTotal()">
+
+  <div class="total-box">
+    Total: GYD $<span id="total">0</span>
+  </div>
+
+  <label>Staff Name</label>
+  <select id="staffName">
+    <option value="">-- Select Staff --</option>
+    <option>T.Mohamed</option>
+    <option>T.Green</option>
+    <option>Deandra</option>
+  </select>
+
+  <label>Payment Method</label>
+  <select id="paymentMethod">
+    <option value="">-- Select Method --</option>
+    <option>Cash</option>
+    <option>Card</option>
+    <option>Mobile Money</option>
+  </select>
+
+  <button onclick="submitTransaction()">Submit Transaction</button>
+
+  <div class="receipt" id="receipt" style="display:none;"></div>
+</div>
+
+<script>
+function updateItemDetails() {
+  const item = document.getElementById("item");
+  const selected = item.options[item.selectedIndex];
+
+  document.getElementById("itemCode").value = selected.value || "";
+  document.getElementById("itemName").value = selected.getAttribute("data-name") || "";
+  document.getElementById("price").value = selected.getAttribute("data-price") || "";
+
+  calculateTotal();
+}
+
+function calculateTotal() {
+  const price = document.getElementById("price").value;
+  const quantity = document.getElementById("quantity").value;
+
+  const total = price * quantity || 0;
+  document.getElementById("total").innerText = total;
+}
+
+async function submitTransaction() {
+  const itemCode = document.getElementById("itemCode").value;
+  const itemName = document.getElementById("itemName").value;
+  const price = document.getElementById("price").value;
+  const quantity = document.getElementById("quantity").value;
+  const staffName = document.getElementById("staffName").value;
+  const paymentMethod = document.getElementById("paymentMethod").value;
+  const total = price * quantity;
+
+  if (!itemCode || !quantity || !staffName || !paymentMethod) {
+    alert("Please complete all fields!");
+    return;
+  }
+
+  const transactionID = "TX" + Date.now();
+
+  const data = {
+    transactionID,
+    itemCode,
+    itemName,
+    price,
+    quantity,
+    total,
+    staffName,
+    paymentMethod
+  };
+
+  try {
+    await fetch("https://script.google.com/macros/s/AKfycbwTxydhN8VNZl73ubJdhdmH1RPxF3CJbbb7qm4tB-Zrd5yaKlpTJhRgoilu5igZMaco/exec", {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
+
+    // Show receipt
+    document.getElementById("receipt").style.display = "block";
+    document.getElementById("receipt").innerHTML = `
+      <strong>Transaction Receipt</strong><br>
+      ID: ${transactionID}<br>
+      Item: ${itemName}<br>
+      Qty: ${quantity}<br>
+      Total: GYD $${total}<br>
+      Staff: ${staffName}<br>
+      Payment: ${paymentMethod}
+    `;
+
+    alert("Transaction Recorded Successfully!");
+
+    // Reset form
+    document.getElementById("item").value = "";
+    document.getElementById("itemCode").value = "";
+    document.getElementById("itemName").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("quantity").value = "";
+    document.getElementById("staffName").value = "";
+    document.getElementById("paymentMethod").value = "";
+    document.getElementById("total").innerText = "0";
+
+  } catch (error) {
+    alert("Error saving transaction");
+  }
+}
+</script>
+
+</body>
+</html>
